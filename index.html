@@ -35,7 +35,7 @@ h2{font-size:14px;letter-spacing:.25em;color:#e8a94f;margin:18px 2px 8px}
 .wake strong{font-size:20px;display:block}.wake small{color:#c99a5b}.pill{font-weight:900;border-radius:999px;padding:10px 16px;background:#4a2a12;color:#ffd28a;border:1px solid #a87335}.on .pill{background:#37c95e;color:#062b12}
 .note{color:#c99a5b;font-size:13px;line-height:1.45;margin:12px 2px}
 details{margin-top:14px;border:1px solid #6e4a22;border-radius:14px;padding:12px;background:#140d09}summary{cursor:pointer;font-weight:800;color:#ffd28a}
-details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}details input{width:100%;font-size:14px;padding:11px}.setrow{display:flex;gap:8px}.setrow input{flex:1;min-width:0}.sharebtn{flex:0 0 auto;padding:0 16px;border-radius:13px;border:1px solid #8a5a2b;background:#2a1a0c;color:#ffe2b0;font-size:15px}
+details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}details input,details select{width:100%;font-size:16px;padding:11px;border-radius:13px;border:1px solid #8a5a2b;background:#100b08;color:#ffe2b0}details input{font-size:14px}.setrow{display:flex;gap:8px}.setrow input{flex:1;min-width:0}.sharebtn{flex:0 0 auto;padding:0 16px;border-radius:13px;border:1px solid #8a5a2b;background:#2a1a0c;color:#ffe2b0;font-size:15px}
 .save{width:100%;margin-top:14px;background:#37c95e;color:#062b12;font-weight:900}
 @media(max-height:760px){.vu{height:86px}.needle{height:54px}h1{font-size:28px}}
 </style>
@@ -51,7 +51,7 @@ details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}detai
 <form id="searchForm"><input id="q" type="search" placeholder="Sök artist eller låt i Spotify…" autocomplete="off"><button class="search" aria-label="Sök">⌕</button></form>
 
 <div class="big">
-<button data-open="https://open.spotify.com/" data-label="SPOTIFY"><strong><span class="dot"></span>Spotify</strong><small>Musik &amp; spellistor</small></button>
+<button id="musicBtn" data-open="https://open.spotify.com/" data-label="SPOTIFY"><strong><span class="dot"></span><span id="musicName">Spotify</span></strong><small>Musik &amp; spellistor</small></button>
 <button data-open="https://radio.garden/" data-label="RADIO GARDEN"><strong>◎ Radio Garden</strong><small>Live radio världen runt</small></button>
 </div>
 
@@ -60,10 +60,12 @@ details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}detai
 <h2>EGNA SPELLISTOR</h2><div class="grid" id="pl"></div>
 
 <button class="wake" id="wakeBtn"><span><strong>👁 Skärm vaken</strong><small id="wakeStatus">Tryck för att hålla skärmen tänd</small></span><span class="pill" id="wakePill">AV</span></button>
-<p class="note">Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. Spotify och Radio Garden öppnas i en ny flik/app, så jukeboxen ligger kvar bakom — byt bara tillbaka till den fliken. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.</p>
+<p class="note" id="musicNote">Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. Spotify och Radio Garden öppnas i en ny flik/app, så jukeboxen ligger kvar bakom — byt bara tillbaka till den fliken. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.</p>
 
 <details><summary>⚙ Inställningar — egna länkar</summary>
-<p class="note">Klistra in egna länkar här, till exempel en Radio Garden-länk till en kanal (radio.garden/listen/…) eller en Spotify-spellista. Tom länk öppnar Radio Garden respektive Spotify. Sparas på telefonen.</p>
+<label for="serviceSelect">Musiktjänst</label>
+<select id="serviceSelect"><option value="spotify">Spotify</option><option value="amazon">Amazon Music</option></select>
+<p class="note">Valet sparas på den här enheten och styr sökfältet och musikknappen. Klistra in egna länkar här, till exempel en Radio Garden-länk till en kanal (radio.garden/listen/…) eller en spellista från vald tjänst. Tom spellistelänk öppnar vald musiktjänst. Sparas på telefonen.</p>
 <div id="settings"></div>
 <button class="save" id="save">Spara länkar</button>
 </details>
@@ -78,10 +80,15 @@ const DEFAULTS=[
  {id:'swr2',group:'de',name:'SWR2',desc:'Klassik & Jazz',url:''},
  {id:'jazzberlin',group:'de',name:'Jazz Berlin',desc:'Jazzradio Berlin',url:''},
  {id:'ndr',group:'de',name:'NDR Info',desc:'Nachrichten',url:''},
- {id:'pl1',group:'pl',name:'Spellista 1',desc:'Min Spotify-lista',url:''},
- {id:'pl2',group:'pl',name:'Spellista 2',desc:'Min Spotify-lista',url:''}
+ {id:'pl1',group:'pl',name:'Spellista 1',desc:'Min spellista',url:''},
+ {id:'pl2',group:'pl',name:'Spellista 2',desc:'Min spellista',url:''}
 ];
 let links={};try{links=JSON.parse(localStorage.getItem('bastu-jukebox-links')||'{}')}catch(e){}
+const SERVICES={
+ spotify:{name:'Spotify',label:'SPOTIFY',home:'https://open.spotify.com/',search:q=>'https://open.spotify.com/search/'+encodeURIComponent(q),placeholder:'Sök artist eller låt i Spotify…',listPlaceholder:'https://open.spotify.com/playlist/…'},
+ amazon:{name:'Amazon Music',label:'AMAZON MUSIC',home:'https://music.amazon.com/',search:q=>'https://music.amazon.com/search/'+encodeURIComponent(q),placeholder:'Sök artist eller låt i Amazon Music…',listPlaceholder:'https://music.amazon.com/playlists/…'}
+};
+let service='spotify';try{if(SERVICES[localStorage.getItem('jukebox-music-service')])service=localStorage.getItem('jukebox-music-service');}catch(e){}
 const marquee=document.getElementById('marquee');
 function say(t){marquee.textContent='▶ '+t+' • JUKEBOX • ';}
 function openUrl(url,label){say(label);window.open(url,'_blank');}
@@ -90,11 +97,11 @@ for(const item of DEFAULTS){
   const b=document.createElement('button');
   b.innerHTML='<strong></strong><small></small>';
   b.querySelector('strong').textContent=item.name;
-  b.querySelector('small').textContent=item.desc;
-  b.onclick=()=>openUrl(links[item.id]||(item.group==='pl'?'https://open.spotify.com/':'https://radio.garden/'),item.name.toUpperCase());
+  b.querySelector('small').textContent=item.desc;if(item.group==='pl')b.querySelector('small').dataset.playlistDesc='1';
+  b.onclick=()=>openUrl(links[item.id]||(item.group==='pl'?SERVICES[service].home:'https://radio.garden/'),item.name.toUpperCase());
   document.getElementById(item.group).appendChild(b);
   const lab=document.createElement('label');lab.textContent=item.name;
-  const inp=document.createElement('input');inp.id='set-'+item.id;inp.placeholder=item.group==='pl'?'https://open.spotify.com/playlist/…':'https://radio.garden/listen/…';inp.value=links[item.id]||'';
+  const inp=document.createElement('input');inp.id='set-'+item.id;inp.placeholder=item.group==='pl'?SERVICES[service].listPlaceholder:'https://radio.garden/listen/…';if(item.group==='pl')inp.dataset.playlistInput='1';inp.value=links[item.id]||'';
   const row=document.createElement('div');row.className='setrow';
   const sh=document.createElement('button');sh.className='sharebtn';sh.textContent='Dela';
   sh.onclick=async()=>{const v=inp.value.trim();if(!v){say('INGEN LÄNK ATT DELA ÄN');return;}
@@ -107,9 +114,26 @@ document.getElementById('save').onclick=()=>{
   for(const item of DEFAULTS){const v=document.getElementById('set-'+item.id).value.trim();if(v)links[item.id]=v;else delete links[item.id];}
   try{localStorage.setItem('bastu-jukebox-links',JSON.stringify(links));say('LÄNKAR SPARADE');}catch(e){say('KUNDE INTE SPARA PÅ DENNA TELEFON');}
 };
+function applyService(){
+  const svc=SERVICES[service];
+  document.getElementById('q').placeholder=svc.placeholder;
+  const mb=document.getElementById('musicBtn');
+  mb.dataset.open=svc.home;mb.dataset.label=svc.label;
+  document.getElementById('musicName').textContent=svc.name;
+  document.getElementById('musicNote').textContent='Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. '+svc.name+' och Radio Garden öppnas i en ny flik/app, så jukeboxen ligger kvar bakom — byt bara tillbaka till den fliken. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.';
+  document.querySelectorAll('[data-playlist-desc]').forEach(el=>el.textContent='Min '+svc.name+'-lista');
+  document.querySelectorAll('[data-playlist-input]').forEach(el=>el.placeholder=svc.listPlaceholder);
+  document.getElementById('serviceSelect').value=service;
+}
+document.getElementById('serviceSelect').onchange=e=>{
+  service=SERVICES[e.target.value]?e.target.value:'spotify';
+  try{localStorage.setItem('jukebox-music-service',service);}catch(err){}
+  applyService();say('MUSIKTJÄNST: '+SERVICES[service].label);
+};
+applyService();
 document.getElementById('searchForm').onsubmit=e=>{
   e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return;
-  openUrl('https://open.spotify.com/search/'+encodeURIComponent(q),'SPOTIFY-SÖK: '+q.toUpperCase());
+  openUrl(SERVICES[service].search(q),SERVICES[service].label+'-SÖK: '+q.toUpperCase());
 };
 // Klocka
 const clock=document.getElementById('clock');
