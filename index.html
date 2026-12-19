@@ -57,7 +57,7 @@ details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}detai
 <h2>EGNA SPELLISTOR</h2><div class="grid" id="pl"></div>
 
 <button class="wake" id="wakeBtn"><span><strong>👁 Skärm vaken</strong><small id="wakeStatus">Tryck för att hålla skärmen tänd</small></span><span class="pill" id="wakePill">AV</span></button>
-<p class="note">Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. När Spotify eller Radio Garden öppnas lämnar du panelen; tryck Tillbaka för att komma hit igen. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.</p>
+<p class="note">Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. Spotify och Radio Garden öppnas i en ny flik/app, så jukeboxen ligger kvar bakom — byt bara tillbaka till den fliken. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.</p>
 
 <details><summary>⚙ Inställningar — egna länkar</summary>
 <p class="note">Klistra in egna länkar här, till exempel en Radio Garden-länk till en kanal (radio.garden/listen/…) eller en Spotify-spellista. Tom länk öppnar Radio Garden respektive Spotify. Sparas på telefonen.</p>
@@ -81,7 +81,7 @@ const DEFAULTS=[
 let links={};try{links=JSON.parse(localStorage.getItem('bastu-jukebox-links')||'{}')}catch(e){}
 const marquee=document.getElementById('marquee');
 function say(t){marquee.textContent='▶ '+t+' • BASTU JUKEBOX • ';}
-function openUrl(url,label){say(label);location.href=url;}
+function openUrl(url,label){say(label);window.open(url,'_blank');}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openUrl(b.dataset.open,b.dataset.label));
 for(const item of DEFAULTS){
   const b=document.createElement('button');
