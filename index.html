@@ -34,7 +34,7 @@ h2{font-size:14px;letter-spacing:.25em;color:#e8a94f;margin:18px 2px 8px}
 .wake strong{font-size:20px;display:block}.wake small{color:#c99a5b}.pill{font-weight:900;border-radius:999px;padding:10px 16px;background:#4a2a12;color:#ffd28a;border:1px solid #a87335}.on .pill{background:#37c95e;color:#062b12}
 .note{color:#c99a5b;font-size:13px;line-height:1.45;margin:12px 2px}
 details{margin-top:14px;border:1px solid #6e4a22;border-radius:14px;padding:12px;background:#140d09}summary{cursor:pointer;font-weight:800;color:#ffd28a}
-details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}details input{width:100%;font-size:14px;padding:11px}
+details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}details input{width:100%;font-size:14px;padding:11px}.setrow{display:flex;gap:8px}.setrow input{flex:1;min-width:0}.sharebtn{flex:0 0 auto;padding:0 16px;border-radius:13px;border:1px solid #8a5a2b;background:#2a1a0c;color:#ffe2b0;font-size:15px}
 .save{width:100%;margin-top:14px;background:#37c95e;color:#062b12;font-weight:900}
 @media(max-height:760px){.vu{height:86px}.needle{height:54px}h1{font-size:28px}}
 </style>
@@ -94,7 +94,13 @@ for(const item of DEFAULTS){
   document.getElementById(item.group).appendChild(b);
   const lab=document.createElement('label');lab.textContent=item.name;
   const inp=document.createElement('input');inp.id='set-'+item.id;inp.placeholder=item.group==='pl'?'https://open.spotify.com/playlist/…':'https://radio.garden/listen/…';inp.value=links[item.id]||'';
-  document.getElementById('settings').append(lab,inp);
+  const row=document.createElement('div');row.className='setrow';
+  const sh=document.createElement('button');sh.className='sharebtn';sh.textContent='Dela';
+  sh.onclick=async()=>{const v=inp.value.trim();if(!v){say('INGEN LÄNK ATT DELA ÄN');return;}
+    if(navigator.share){try{await navigator.share({title:item.name,text:item.name+' – min jukebox-länk',url:v});}catch(e){}}
+    else{try{await navigator.clipboard.writeText(v);say('LÄNK KOPIERAD');}catch(e){inp.select();document.execCommand('copy');say('LÄNK KOPIERAD');}}};
+  row.append(inp,sh);
+  document.getElementById('settings').append(lab,row);
 }
 document.getElementById('save').onclick=()=>{
   for(const item of DEFAULTS){const v=document.getElementById('set-'+item.id).value.trim();if(v)links[item.id]=v;else delete links[item.id];}
