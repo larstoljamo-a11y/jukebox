@@ -1,12 +1,132 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="sv">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jukebox</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a160b">
+<title>Bastu Jukebox</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#160d08;color:#f4d9ae;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(120% 70% at 50% 0,#5a3418 0,#2a160b 45%,#120906 100%);padding:10px}
+.panel{max-width:520px;margin:0 auto;border:2px solid #8a5a2b;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#4a2a12,#241207 22%,#17100c);box-shadow:0 18px 50px #000c,inset 0 1px 0 #ffcf8a55}
+header{padding:16px 18px 12px;background:repeating-linear-gradient(92deg,#5d3517 0 18px,#542f13 18px 36px);border-bottom:1px solid #a87335;display:flex;justify-content:space-between;align-items:end}
+h1{margin:0;font-size:34px;letter-spacing:.14em;color:#ffd28a;text-shadow:0 2px 0 #000}h1 small{display:block;font-size:15px;letter-spacing:.55em;color:#e8a94f;margin-top:2px}
+.clock{font-size:22px;color:#ffd28a;font-variant-numeric:tabular-nums}.sub{font-size:11px;letter-spacing:.18em;color:#c99a5b}
+main{padding:14px}
+.marquee{overflow:hidden;white-space:nowrap;background:#031207;border:1px solid #2d6b3a;border-radius:10px;padding:10px 0;color:#43ff7a;font-family:ui-monospace,Consolas,monospace;font-weight:700;box-shadow:inset 0 0 18px #0f03}
+.marquee span{display:inline-block;padding-left:100%;animation:scroll 14s linear infinite}@keyframes scroll{to{transform:translateX(-100%)}}
+.vus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.vu{position:relative;height:112px;border-radius:12px;background:radial-gradient(100% 130% at 50% 115%,#fff3cf,#e9c98b 55%,#b98a4a);border:2px solid #6e4a22;color:#3a2410;overflow:hidden}
+.vu b{position:absolute;bottom:8px;left:0;right:0;text-align:center;letter-spacing:.25em;font-size:12px}
+.scale{position:absolute;top:12px;left:10px;right:10px;display:flex;justify-content:space-between;font-size:11px;font-weight:700}.scale i{color:#b3261e;font-style:normal}
+.needle{position:absolute;left:50%;bottom:24px;width:3px;height:74px;background:#8f1d16;transform-origin:50% 100%;transform:rotate(-28deg);transition:transform .18s ease-out;border-radius:3px}
+.hub{position:absolute;left:calc(50% - 9px);bottom:16px;width:18px;height:18px;border-radius:50%;background:#2b1a0d;border:2px solid #8a5a2b}
+form{display:flex;gap:8px;margin:12px 0}input{flex:1;min-width:0;font-size:18px;padding:15px;border-radius:13px;border:1px solid #8a5a2b;background:#100b08;color:#ffe2b0}input::placeholder{color:#9b7a52}
+button{font:inherit;cursor:pointer;color:#ffe2b0;background:linear-gradient(180deg,#342114,#1d120b);border:1px solid #9a6a34;border-radius:14px;padding:14px;box-shadow:inset 0 1px 0 #ffcf8a44}button:active{transform:translateY(1px)}
+.search{background:#37c95e;color:#062b12;font-size:24px;font-weight:900;padding:0 22px;border-color:#7dff9d}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big button{text-align:left;padding:16px}.big strong{display:block;font-size:22px}.big small{color:#c99a5b}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#39ff6a;box-shadow:0 0 10px #39ff6a;margin-right:8px}
+h2{font-size:14px;letter-spacing:.25em;color:#e8a94f;margin:18px 2px 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid button{min-height:68px;text-align:left}.grid strong{display:block;font-size:18px}.grid small{color:#c99a5b}
+.wake{margin-top:16px;width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:16px}
+.wake strong{font-size:20px;display:block}.wake small{color:#c99a5b}.pill{font-weight:900;border-radius:999px;padding:10px 16px;background:#4a2a12;color:#ffd28a;border:1px solid #a87335}.on .pill{background:#37c95e;color:#062b12}
+.note{color:#c99a5b;font-size:13px;line-height:1.45;margin:12px 2px}
+details{margin-top:14px;border:1px solid #6e4a22;border-radius:14px;padding:12px;background:#140d09}summary{cursor:pointer;font-weight:800;color:#ffd28a}
+details label{display:block;margin:12px 0 4px;color:#c99a5b;font-size:13px}details input{width:100%;font-size:14px;padding:11px}
+.save{width:100%;margin-top:14px;background:#37c95e;color:#062b12;font-weight:900}
+@media(max-height:760px){.vu{height:86px}.needle{height:54px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="panel">
+<header><h1>BASTU<small>JUKEBOX</small></h1><div><div class="clock" id="clock">--:--</div><div class="sub">STEREOPANEL</div></div></header>
+<main>
+<div class="marquee"><span id="marquee">▶ VÄLJ MUSIK ELLER RADIO • SKÄRMEN HÅLLS VAKEN NÄR KNAPPEN NEDAN ÄR PÅ •&nbsp;</span></div>
+<div class="vus"><div class="vu"><div class="scale"><span>-20</span><span>-10</span><span>-5</span><span>0</span><i>+3</i></div><div class="needle" id="n1"></div><div class="hub"></div><b>VÄNSTER</b></div>
+<div class="vu"><div class="scale"><span>-20</span><span>-10</span><span>-5</span><span>0</span><i>+3</i></div><div class="needle" id="n2"></div><div class="hub"></div><b>HÖGER</b></div></div>
+
+<form id="searchForm"><input id="q" type="search" placeholder="Sök artist eller låt i Spotify…" autocomplete="off"><button class="search" aria-label="Sök">⌕</button></form>
+
+<div class="big">
+<button data-open="https://open.spotify.com/" data-label="SPOTIFY"><strong><span class="dot"></span>Spotify</strong><small>Musik &amp; spellistor</small></button>
+<button data-open="https://radio.garden/" data-label="RADIO GARDEN"><strong>◎ Radio Garden</strong><small>Live radio världen runt</small></button>
+</div>
+
+<h2>🇸🇪 SVERIGE</h2><div class="grid" id="se"></div>
+<h2>🇩🇪 TYSKLAND</h2><div class="grid" id="de"></div>
+<h2>EGNA SPELLISTOR</h2><div class="grid" id="pl"></div>
+
+<button class="wake" id="wakeBtn"><span><strong>👁 Skärm vaken</strong><small id="wakeStatus">Tryck för att hålla skärmen tänd</small></span><span class="pill" id="wakePill">AV</span></button>
+<p class="note">Volymen styrs med telefonens sidoknappar eller stereon — en webbsida kan inte ändra telefonvolymen. När Spotify eller Radio Garden öppnas lämnar du panelen; tryck Tillbaka för att komma hit igen. Skärm-vaken slås på igen automatiskt när du återvänder, om den var på.</p>
+
+<details><summary>⚙ Inställningar — egna länkar</summary>
+<p class="note">Klistra in egna länkar här, till exempel en Radio Garden-länk till en kanal (radio.garden/listen/…) eller en Spotify-spellista. Tom länk öppnar Radio Garden respektive Spotify. Sparas på telefonen.</p>
+<div id="settings"></div>
+<button class="save" id="save">Spara länkar</button>
+</details>
+</main></div>
+<script>
+const DEFAULTS=[
+ {id:'p1',group:'se',name:'SR P1',desc:'Sveriges Radio',url:''},
+ {id:'p4',group:'se',name:'SR P4',desc:'Lokalt & blandat',url:''},
+ {id:'p3',group:'se',name:'SR P3',desc:'Pop & ung',url:''},
+ {id:'klassisk',group:'se',name:'Klassisk',desc:'P2 & klassiskt',url:''},
+ {id:'dlf',group:'de',name:'Deutschlandfunk',desc:'Kultur & nyheter',url:''},
+ {id:'swr2',group:'de',name:'SWR2',desc:'Klassik & Jazz',url:''},
+ {id:'jazzberlin',group:'de',name:'Jazz Berlin',desc:'Jazzradio Berlin',url:''},
+ {id:'ndr',group:'de',name:'NDR Info',desc:'Nachrichten',url:''},
+ {id:'pl1',group:'pl',name:'Spellista 1',desc:'Min Spotify-lista',url:''},
+ {id:'pl2',group:'pl',name:'Spellista 2',desc:'Min Spotify-lista',url:''}
+];
+let links={};try{links=JSON.parse(localStorage.getItem('bastu-jukebox-links')||'{}')}catch(e){}
+const marquee=document.getElementById('marquee');
+function say(t){marquee.textContent='▶ '+t+' • BASTU JUKEBOX • ';}
+function openUrl(url,label){say(label);location.href=url;}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openUrl(b.dataset.open,b.dataset.label));
+for(const item of DEFAULTS){
+  const b=document.createElement('button');
+  b.innerHTML='<strong></strong><small></small>';
+  b.querySelector('strong').textContent=item.name;
+  b.querySelector('small').textContent=item.desc;
+  b.onclick=()=>openUrl(links[item.id]||(item.group==='pl'?'https://open.spotify.com/':'https://radio.garden/'),item.name.toUpperCase());
+  document.getElementById(item.group).appendChild(b);
+  const lab=document.createElement('label');lab.textContent=item.name;
+  const inp=document.createElement('input');inp.id='set-'+item.id;inp.placeholder=item.group==='pl'?'https://open.spotify.com/playlist/…':'https://radio.garden/listen/…';inp.value=links[item.id]||'';
+  document.getElementById('settings').append(lab,inp);
+}
+document.getElementById('save').onclick=()=>{
+  for(const item of DEFAULTS){const v=document.getElementById('set-'+item.id).value.trim();if(v)links[item.id]=v;else delete links[item.id];}
+  try{localStorage.setItem('bastu-jukebox-links',JSON.stringify(links));say('LÄNKAR SPARADE');}catch(e){say('KUNDE INTE SPARA PÅ DENNA TELEFON');}
+};
+document.getElementById('searchForm').onsubmit=e=>{
+  e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return;
+  openUrl('https://open.spotify.com/search/'+encodeURIComponent(q),'SPOTIFY-SÖK: '+q.toUpperCase());
+};
+// Klocka
+const clock=document.getElementById('clock');
+setInterval(()=>{clock.textContent=new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});},1000);
+clock.textContent=new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+// VU-nålar (dekoration, mäter inte ljudet)
+const n1=document.getElementById('n1'),n2=document.getElementById('n2');
+setInterval(()=>{n1.style.transform='rotate('+(-34+Math.random()*62)+'deg)';n2.style.transform='rotate('+(-34+Math.random()*62)+'deg)';},220);
+// Wake Lock
+let wakeLock=null,wantWake=false;
+const btn=document.getElementById('wakeBtn'),status=document.getElementById('wakeStatus'),pill=document.getElementById('wakePill');
+async function acquire(){
+  if(!('wakeLock' in navigator)){status.textContent='Stöds inte här — prova Chrome och kontrollera skärmtidsinställningen';return;}
+  try{
+    wakeLock=await navigator.wakeLock.request('screen');
+    btn.classList.add('on');pill.textContent='PÅ';status.textContent='Skärmen hålls tänd så länge panelen är framme';
+    wakeLock.addEventListener('release',()=>{wakeLock=null;if(!wantWake){btn.classList.remove('on');pill.textContent='AV';status.textContent='Tryck för att hålla skärmen tänd';}});
+  }catch(e){status.textContent='Kunde inte slå på — prova Chrome och tryck igen';}
+}
+btn.onclick=async()=>{
+  wantWake=!wantWake;
+  if(wantWake){await acquire();}
+  else if(wakeLock){await wakeLock.release();}
+  else{btn.classList.remove('on');pill.textContent='AV';status.textContent='Tryck för att hålla skärmen tänd';}
+};
+document.addEventListener('visibilitychange',()=>{if(wantWake&&document.visibilityState==='visible'&&!wakeLock)acquire();});
+</script>
+</body>
 </html>
