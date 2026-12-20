@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stryd-test</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:20px;text-align:center}
+  button{font-size:20px;padding:16px 28px;border-radius:14px;border:0;background:#2e7d32;color:#fff}
+  #watt{font-size:110px;font-weight:800;line-height:1;margin:28px 0 0}
+  .unit{font-size:22px;color:#aaa}
+  .row{display:flex;justify-content:center;gap:36px;margin-top:26px;font-size:20px}
+  .row b{display:block;font-size:34px}
+  #log{text-align:left;font-size:13px;color:#9c9;background:#000;border-radius:10px;padding:12px;margin-top:28px;white-space:pre-wrap;word-break:break-all;max-height:40vh;overflow:auto}
+  #status{color:#fc9;margin-top:14px;min-height:1.4em}
+</style>
+</head>
+<body>
+<h1>Stryd-test</h1>
+<p>Skaka podden så den vaknar, tryck sedan på knappen och välj din Stryd i listan.</p>
+<button id="connect">Koppla upp Stryd</button>
+<div id="status"></div>
+<div id="watt">–</div>
+<div class="unit">watt</div>
+<div class="row">
+  <div>Kadens<b id="cadence">–</b></div>
+  <div>Fart m/s<b id="speed">–</b></div>
+  <div>Batteri<b id="battery">–</b></div>
+</div>
+<div id="log"></div>
+<script>
+const logEl = document.getElementById('log');
+const statusEl = document.getElementById('status');
+function log(msg){ logEl.textContent += msg + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+function hex(dv){ return [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map(b=>b.toString(16).padStart(2,'0')).join(' '); }
+
+// Cycling Power Measurement (0x2A63): flags uint16, then instantaneous power int16 (watt)
+function parsePower(dv){ return dv.getInt16(2, true); }
+// RSC Measurement (0x2A53): flags uint8, speed uint16 (1/256 m/s), cadence uint8 (steg/min)
+function parseRsc(dv){ return { speed: dv.getUint16(1, true)/256, cadence: dv.getUint8(3) }; }
+
+document.getElementById('connect').addEventListener('click', async () => {
+  if (!navigator.bluetooth) { statusEl.textContent = 'Den här webbläsaren saknar Bluetooth-stöd. Öppna sidan i Chrome.'; return; }
+  try {
+    statusEl.textContent = 'Välj din Stryd i listan…';
+    const device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [0x1818, 0x1814, 0x180f, 0x180a]
+    });
+    log('Vald enhet: ' + (device.name || '(utan namn)'));
+    const server = await device.gatt.connect();
+    statusEl.textContent = 'Uppkopplad mot ' + (device.name || 'enheten') + '. Rör på podden!';
+    const services = await server.getPrimaryServices();
+    log('Tjänster hittade: ' + services.map(s=>s.uuid).join(', '));
+    let gotPower = false;
+    for (const service of services) {
+      const chars = await service.getCharacteristics();
+      for (const ch of chars) {
+        log('  ' + service.uuid + ' / ' + ch.uuid);
+        if (ch.uuid.includes('00002a63')) {
+          gotPower = true;
+          await ch.startNotifications();
+          ch.addEventListener('characteristicvaluechanged', e => {
+            const w = parsePower(e.target.value);
+            document.getElementById('watt').textContent = w;
+            log('WATT ' + w + '  [' + hex(e.target.value) + ']');
+          });
+          log('Lyssnar på watt (2a63).');
+        }
+        if (ch.uuid.includes('00002a53')) {
+          await ch.startNotifications();
+          ch.addEventListener('characteristicvaluechanged', e => {
+            const r = parseRsc(e.target.value);
+            document.getElementById('cadence').textContent = r.cadence;
+            document.getElementById('speed').textContent = r.speed.toFixed(2);
+            log('RSC fart ' + r.speed.toFixed(2) + ' m/s, kadens ' + r.cadence + '  [' + hex(e.target.value) + ']');
+          });
+          log('Lyssnar på fart/kadens (2a53).');
+        }
+        if (ch.uuid.includes('00002a19')) {
+          const v = await ch.readValue();
+          document.getElementById('battery').textContent = v.getUint8(0) + ' %';
+        }
+      }
+    }
+    if (!gotPower) log('Ingen watt-tjänst (1818/2a63) hittades — då sänder podden watt bara via sin egen väg, och vi får tänka om.');
+  } catch (err) {
+    statusEl.textContent = 'Det gick inte: ' + err.message;
+    log('Fel: ' + err.message);
+  }
+});
+</script>
+</body>
+</html>
